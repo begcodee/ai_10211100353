@@ -1,110 +1,134 @@
-## CS4241 - Introduction to Artificial Intelligence (2026)
+## CS4241 Project Submission (2026)
 ## Name: HACKMAN PAUL HIRO
 ## Index Number: 10211100353
-## Repository Name: ai_10211100353
+## Repository: ai_10211100353
 
-This repository contains my **project-based examination submission** for CS4241.  
-It implements a **custom Retrieval-Augmented Generation (RAG) chatbot** for Academic City, using the required datasets and avoiding end-to-end frameworks such as LangChain or LlamaIndex.
+This repository implements a **fully custom Retrieval-Augmented Generation (RAG) system** and a redesigned **Streamlit "RAG Transparency Studio" UI**.
 
-## 1) Project Scope and Exam Alignment
+The system is built to satisfy Parts A-G of the project rubric with explicit, inspectable components (no end-to-end frameworks such as LangChain/LlamaIndex).
 
-The implementation follows the required pipeline:
+---
 
-**User Query -> Retrieval -> Context Selection -> Prompt -> LLM/Generator -> Response**
+## Part A — Cleaning & Preparing the Data
 
-Implemented with:
-- Manual chunking
-- Manual embedding + vector matrix handling
-- Manual similarity scoring (cosine)
-- Hybrid retrieval extension (vector + keyword)
-- Query expansion extension
-- Prompt construction with hallucination guardrail
-- Stage-by-stage logs in UI
+### Manual cleaning workflow
+The CSV cleaner is coded by hand and performs:
+- Header detection (finds likely header row from raw CSV lines)
+- Header normalization (strips messy symbols/spaces)
+- Whitespace trimming for all cells
+- Numeric parsing and missing-number fill with `0.0`
+- Duplicate-row removal using tuple signatures
 
-## 2) Required Datasets
+For the PDF, text is extracted page-by-page and normalized with whitespace cleanup.
 
-- Ghana election result CSV:  
-  `https://github.com/GodwinDansoAcity/acitydataset/blob/main/Ghana_Election_Result.csv`
-- 2025 Budget Statement PDF:  
-  `https://mofep.gov.gh/sites/default/files/budget-statements/2025-Budget-Statement-and-Economic-Policy_v4.pdf`
+### Manual chunking (CSV + PDF)
+Both sources are chunked using a hand-written overlapping slicer:
+- fixed `chunk_size`
+- fixed `overlap`
+- deterministic stepping (`chunk_size - overlap`)
 
-The app downloads and processes these at runtime.
+### Chunk-size experiment tool
+The Streamlit **Experiments** tab compares **Small / Medium / Large** chunk settings side-by-side with top-hit scores and previews.
 
-## 3) Run Instructions
+---
+
+## Part B — Custom Search System
+
+### Embeddings
+- Model: `sentence-transformers/all-MiniLM-L6-v2`
+
+### Storage
+- Embeddings stored in-memory as **NumPy arrays**.
+
+### Retrieval
+- Query embedding vs all chunk vectors
+- Cosine similarity from normalized vectors (`matrix @ query_vector`)
+- Top-k ranking
+
+### Enhancements
+1. **Query expansion** with domain terms (budget/tax/election/inflation + generic car/vehicle example)
+2. **Hybrid scoring**:
+
+`final = alpha * vector_score + (1 - alpha) * keyword_overlap`
+
+### Failure-case demonstration
+The app includes a side-by-side comparison for:
+- plain vector-only retrieval
+- hybrid + expansion retrieval
+
+---
+
+## Part C — Prompting & Answer Generation
+
+### Grounded prompt template
+The prompt explicitly instructs the model to:
+- answer only from retrieved context
+- return a fixed abstention sentence when evidence is missing
+
+### Context budget trimming
+Selected chunks are trimmed to a configurable max-character budget in descending relevance order.
+
+### Dual generation mode
+- **If Hugging Face token is provided:** calls HF Inference API
+- **If token absent or API fails:** deterministic extractive fallback selects the most query-overlapping sentence
+
+---
+
+## Part D — End-to-End Pipeline
+
+Implemented flow:
+
+**Question → Retrieve → Select chunks → Build prompt → Generate answer → Display evidence**
+
+The UI exposes:
+- retrieved chunk IDs
+- vector/keyword/final scores
+- full prompt text sent to generator
+
+---
+
+## Part E — Testing with Tricky Questions
+
+The **Evaluation** tab includes:
+- ambiguous query behavior checks
+- misleading query behavior checks
+- RAG behavior vs baseline "LLM-only" behavior summary table
+
+---
+
+## Part F — Architecture Documentation
+
+See:
+- `docs/ARCHITECTURE.md`
+- `docs/EXPERIMENT_LOG.md`
+
+These documents explain system flow, design rationale, and observed experiments.
+
+---
+
+## Part G — Innovation
+
+The key innovation is a **domain-aware hybrid retrieval pipeline** that combines:
+- semantic vector similarity
+- lexical overlap
+- automatic query expansion
+
+Impact is measurable in the Experiments tab through failure-case comparisons.
+
+---
+
+## Run Instructions
 
 ```bash
 pip install -r requirements.txt
 streamlit run app.py
 ```
 
-## 4) PART-BY-PART Mapping
+---
 
-### Part A: Data Engineering & Preparation
-- Data cleaning for CSV:
-  - trim column names
-  - trim string values
-  - drop duplicates
-  - fill numeric nulls
-- Chunking strategy implemented with configurable:
-  - `chunk_size`
-  - `overlap`
-- Comparative chunking analysis enabled through Streamlit sliders and logs.
-
-### Part B: Custom Retrieval System
-- Embedding pipeline: `sentence-transformers/all-MiniLM-L6-v2`
-- Vector storage: in-memory NumPy embedding matrix
-- Top-k retrieval: configurable in UI
-- Similarity scoring: cosine similarity
-- Extension implemented:
-  - Hybrid search (vector + keyword overlap)
-  - Query expansion (simple domain synonym map)
-- Failure case + fix documented in `docs/EXPERIMENT_LOG.md`.
-
-### Part C: Prompt Engineering & Generation
-- Prompt template injects retrieved chunk context.
-- Hallucination control enforced with fallback rule:
-  - "I do not have enough grounded context..."
-- Context window management through max character budget and ranked truncation.
-- Prompt comparison experiments documented in `docs/EXPERIMENT_LOG.md`.
-
-### Part D: Full RAG Pipeline
-- Complete pipeline implemented in `streamlit_files/rag_app.py`.
-- UI displays:
-  - Retrieved chunks
-  - Similarity/keyword/final scores
-  - Final prompt sent to generator
-
-### Part E: Critical Evaluation & Adversarial Testing
-- Includes adversarial and ambiguous queries in experiment log.
-- Compares RAG response behavior against no-retrieval baseline (manual comparison log).
-
-### Part F: Architecture & System Design
-- Architecture documented in `docs/ARCHITECTURE.md`.
-- Includes component interactions and design justification.
-
-### Part G: Innovation Component
-- Novel feature included: **query expansion + hybrid domain scoring** to improve retrieval robustness.
-
-## 5) Final Deliverables Checklist
-
-- [x] GitHub codebase
-- [x] Streamlit UI with:
-  - query input
-  - retrieved chunk display
-  - final response
-- [x] Detailed documentation in this README + `/docs`
-- [ ] Video walkthrough (<=2 minutes): add your link in `docs/DELIVERY.md`
-- [x] Manual experiment logs in `docs/EXPERIMENT_LOG.md`
-- [x] Architecture explanation in `docs/ARCHITECTURE.md`
-- [ ] Deployment URL: add your cloud URL in `docs/DELIVERY.md`
-
-## 6) Submission Compliance Notes
-
-- Add/invite collaborator: `godwin.danso@acity.edu.gh` or `GodwinDansoAcity`.
-- Send GitHub + deployment links to: `godwin.danso@acity.edu.gh`.
-- Email subject format:
-  `CS4241-Introduction to Artificial Intelligence-2026:10211100294 EKENG JOEL EFFIONG`
-
-## 7) Academic Integrity
-
-This submission is structured as unique work. All experiments and logs are documented manually.
+## Deliverables
+- App entry point: `app.py`
+- Main UI + pipeline: `streamlit_files/rag_app.py`
+- Architecture notes: `docs/ARCHITECTURE.md`
+- Experiment log: `docs/EXPERIMENT_LOG.md`
+- Delivery metadata template: `docs/DELIVERY.md`
