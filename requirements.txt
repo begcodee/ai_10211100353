@@ -1,0 +1,9 @@
+# Name: HACKMAN PAUL HIRO
+# Index Number: 10211100353
+streamlit>=1.40.0
+pandas>=2.0.0
+numpy>=1.24.0
+requests>=2.31.0
+pypdf>=4.1.0
+sentence-transformers>=2.5.0
+scikit-learn>=1.4.0
