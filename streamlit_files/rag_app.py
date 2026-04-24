@@ -442,6 +442,3 @@ with evaluation_tab:
     st.table(rows)
 
 st.markdown("---")
-st.markdown(
-    "This UI is intentionally transparent: every score, chunk, and prompt is visible so the system is auditable."
-)
